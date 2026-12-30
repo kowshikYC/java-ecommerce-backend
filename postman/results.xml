@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Product API" tests="19" time="0.457">
+  <testsuite name="Create and read / Create a product" id="02a67fb0-6a49-4a6c-a7ba-bf288aa18312" timestamp="2026-12-30T06:47:11.816Z" tests="4" failures="0" errors="0" time="0.068">
+    <testcase name="HTTP 201" time="0.068" classname="CreateAndReadCreateAProduct"/>
+    <testcase name="The server assigned a positive integer ID" time="0.068" classname="CreateAndReadCreateAProduct"/>
+    <testcase name="Location identifies the created product" time="0.068" classname="CreateAndReadCreateAProduct"/>
+    <testcase name="The response contains the submitted values and the assigned ID" time="0.068" classname="CreateAndReadCreateAProduct"/>
+  </testsuite>
+  <testsuite name="Create and read / Get the created product by ID" id="5bab0a41-6848-4ea9-8acd-715c8a62c0ef" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="HTTP 200" time="0.008" classname="CreateAndReadGetTheCreatedProductById"/>
+    <testcase name="Stored product matches the last successful write" time="0.008" classname="CreateAndReadGetTheCreatedProductById"/>
+  </testsuite>
+  <testsuite name="Create and read / Get all products" id="067edbd9-96fa-4948-89cb-7fea462434a8" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.175">
+    <testcase name="HTTP 200" time="0.175" classname="CreateAndReadGetAllProducts"/>
+    <testcase name="Products are ordered by ID and include the created product" time="0.175" classname="CreateAndReadGetAllProducts"/>
+  </testsuite>
+  <testsuite name="Create and read / Read the first page" id="3d402e71-157a-4842-bbbc-d9e8e014b6e5" timestamp="2026-12-30T06:47:11.816Z" tests="3" failures="0" errors="0" time="0.030">
+    <testcase name="HTTP 200" time="0.030" classname="CreateAndReadReadTheFirstPage"/>
+    <testcase name="Page metadata matches the full catalog" time="0.030" classname="CreateAndReadReadTheFirstPage"/>
+    <testcase name="The page contains the correct slice in ID order" time="0.030" classname="CreateAndReadReadTheFirstPage"/>
+  </testsuite>
+  <testsuite name="Create and read / Read the next page or an empty result" id="41b1acee-9be0-4e29-a880-763fc621907b" timestamp="2026-12-30T06:47:11.816Z" tests="3" failures="0" errors="0" time="0.008">
+    <testcase name="HTTP 200" time="0.008" classname="CreateAndReadReadTheNextPageOrAnEmptyResult"/>
+    <testcase name="Page metadata matches the full catalog" time="0.008" classname="CreateAndReadReadTheNextPageOrAnEmptyResult"/>
+    <testcase name="The page contains the correct slice in ID order" time="0.008" classname="CreateAndReadReadTheNextPageOrAnEmptyResult"/>
+  </testsuite>
+  <testsuite name="Update and validate / Replace the product" id="23f6cfd3-fc41-4af4-a989-e5ff704e3d5f" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.017">
+    <testcase name="HTTP 200" time="0.017" classname="UpdateAndValidateReplaceTheProduct"/>
+    <testcase name="The response contains the submitted values and the assigned ID" time="0.017" classname="UpdateAndValidateReplaceTheProduct"/>
+  </testsuite>
+  <testsuite name="Update and validate / Read the replacement" id="003ee772-cc73-4583-a91c-f1a67470709f" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="HTTP 200" time="0.006" classname="UpdateAndValidateReadTheReplacement"/>
+    <testcase name="Stored product matches the last successful write" time="0.006" classname="UpdateAndValidateReadTheReplacement"/>
+  </testsuite>
+  <testsuite name="Update and validate / Reject a blank title and negative price" id="9a1ac40f-9cc9-4504-9dd4-3f38a3877b14" timestamp="2026-12-30T06:47:11.816Z" tests="3" failures="0" errors="0" time="0.042">
+    <testcase name="HTTP 400" time="0.042" classname="UpdateAndValidateRejectABlankTitleAndNegativePrice"/>
+    <testcase name="Error includes the status, path and message" time="0.042" classname="UpdateAndValidateRejectABlankTitleAndNegativePrice"/>
+    <testcase name="Each invalid field has an explanation" time="0.042" classname="UpdateAndValidateRejectABlankTitleAndNegativePrice"/>
+  </testsuite>
+  <testsuite name="Update and validate / Reject a missing rating" id="39f0cdf1-5aaf-48b8-b2d4-b07f88a41ee4" timestamp="2026-12-30T06:47:11.816Z" tests="3" failures="0" errors="0" time="0.006">
+    <testcase name="HTTP 400" time="0.006" classname="UpdateAndValidateRejectAMissingRating"/>
+    <testcase name="Error includes the status, path and message" time="0.006" classname="UpdateAndValidateRejectAMissingRating"/>
+    <testcase name="Each invalid field has an explanation" time="0.006" classname="UpdateAndValidateRejectAMissingRating"/>
+  </testsuite>
+  <testsuite name="Update and validate / Reject an invalid nested rating" id="acb1becd-54e7-47ab-9545-c57c55edfe27" timestamp="2026-12-30T06:47:11.816Z" tests="3" failures="0" errors="0" time="0.028">
+    <testcase name="HTTP 400" time="0.028" classname="UpdateAndValidateRejectAnInvalidNestedRating"/>
+    <testcase name="Error includes the status, path and message" time="0.028" classname="UpdateAndValidateRejectAnInvalidNestedRating"/>
+    <testcase name="Each invalid field has an explanation" time="0.028" classname="UpdateAndValidateRejectAnInvalidNestedRating"/>
+  </testsuite>
+  <testsuite name="Update and validate / Verify the failed update left the product unchanged" id="1f309aaf-4926-4a4b-9c51-8fdf23504a05" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="HTTP 200" time="0.007" classname="UpdateAndValidateVerifyTheFailedUpdateLeftTheProductUnchanged"/>
+    <testcase name="Stored product matches the last successful write" time="0.007" classname="UpdateAndValidateVerifyTheFailedUpdateLeftTheProductUnchanged"/>
+  </testsuite>
+  <testsuite name="Update and validate / Reject malformed JSON" id="ab26ac7c-686a-4f2c-b3e6-8167a3f02332" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="HTTP 400" time="0.007" classname="UpdateAndValidateRejectMalformedJson"/>
+    <testcase name="Error includes the status, path and message" time="0.007" classname="UpdateAndValidateRejectMalformedJson"/>
+  </testsuite>
+  <testsuite name="Update and validate / Reject a negative page number" id="15516f93-0fa1-4387-999e-ea9bbd2313ef" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="HTTP 400" time="0.008" classname="UpdateAndValidateRejectANegativePageNumber"/>
+    <testcase name="Error includes the status, path and message" time="0.008" classname="UpdateAndValidateRejectANegativePageNumber"/>
+  </testsuite>
+  <testsuite name="Update and validate / Reject a page larger than 100" id="d7d2998f-8233-4805-8b97-14bd6f42ca55" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="HTTP 400" time="0.005" classname="UpdateAndValidateRejectAPageLargerThan100"/>
+    <testcase name="Error includes the status, path and message" time="0.005" classname="UpdateAndValidateRejectAPageLargerThan100"/>
+  </testsuite>
+  <testsuite name="Update and validate / Reject a nonnumeric ID" id="7a953d47-188d-413e-a14d-ebbdea2409ba" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="HTTP 400" time="0.011" classname="UpdateAndValidateRejectANonnumericId"/>
+    <testcase name="Error includes the status, path and message" time="0.011" classname="UpdateAndValidateRejectANonnumericId"/>
+  </testsuite>
+  <testsuite name="Delete and verify missing records / Delete the temporary product" id="20f9cff7-fb8f-4ea9-9d43-792e0671587e" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.012">
+    <testcase name="HTTP 204" time="0.012" classname="DeleteAndVerifyMissingRecordsDeleteTheTemporaryProduct"/>
+    <testcase name="No response body" time="0.012" classname="DeleteAndVerifyMissingRecordsDeleteTheTemporaryProduct"/>
+  </testsuite>
+  <testsuite name="Delete and verify missing records / Confirm the deleted product is missing" id="34f83261-85d5-43a8-bdaf-f031138fecff" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="HTTP 404" time="0.008" classname="DeleteAndVerifyMissingRecordsConfirmTheDeletedProductIsMissing"/>
+    <testcase name="Error includes the status, path and message" time="0.008" classname="DeleteAndVerifyMissingRecordsConfirmTheDeletedProductIsMissing"/>
+  </testsuite>
+  <testsuite name="Delete and verify missing records / Reject an update to a missing product" id="66c16f15-84fa-4105-8b46-870345aec041" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.006">
+    <testcase name="HTTP 404" time="0.006" classname="DeleteAndVerifyMissingRecordsRejectAnUpdateToAMissingProduct"/>
+    <testcase name="Error includes the status, path and message" time="0.006" classname="DeleteAndVerifyMissingRecordsRejectAnUpdateToAMissingProduct"/>
+  </testsuite>
+  <testsuite name="Delete and verify missing records / Reject a second deletion" id="fb1c586c-197e-49a5-9dfd-144b95fbe8b6" timestamp="2026-12-30T06:47:11.816Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="HTTP 404" time="0.005" classname="DeleteAndVerifyMissingRecordsRejectASecondDeletion"/>
+    <testcase name="Error includes the status, path and message" time="0.005" classname="DeleteAndVerifyMissingRecordsRejectASecondDeletion"/>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,788 @@
+{
+  "info": {
+    "name": "Product API",
+    "description": "Start the Spring Boot server and run this collection in order. Set baseUrl to the server address without a trailing slash. The collection creates a temporary product, checks the catalog and error responses, then deletes that product. Run against an isolated catalog so that other writes cannot change the page comparisons.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8081",
+      "type": "string"
+    },
+    {
+      "key": "createdProductId",
+      "value": "0",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Create and read",
+      "item": [
+        {
+          "name": "Create a product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Canvas daypack\",\n  \"price\": 35.5,\n  \"description\": \"A lightweight daypack with a padded pocket.\",\n  \"category\": \"bags\",\n  \"image\": \"https://example.com/daypack.png\",\n  \"rating\": {\n    \"rate\": 4.5,\n    \"count\": 12\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('createdProductId', '0');",
+                  "pm.collectionVariables.unset('expectedProduct');",
+                  "pm.collectionVariables.unset('catalogCount');",
+                  "pm.collectionVariables.unset('firstTenIds');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"The server assigned a positive integer ID\", function () {",
+                  "    const id = pm.response.json().id;",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(Number.isSafeInteger(id)).to.equal(true);",
+                  "    pm.expect(id).to.be.above(0);",
+                  "    pm.collectionVariables.set('createdProductId', String(id));",
+                  "});",
+                  "pm.test(\"Location identifies the created product\", function () {",
+                  "    const id = pm.collectionVariables.get('createdProductId');",
+                  "    pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/products/' + id + '$'));",
+                  "});",
+                  "pm.test(\"The response contains the submitted values and the assigned ID\", function () {",
+                  "    const product = pm.response.json();",
+                  "    pm.expect(product.id).to.equal(Number(pm.collectionVariables.get('createdProductId')));",
+                  "    pm.expect(product).to.deep.include(JSON.parse(pm.request.body.raw));",
+                  "    pm.collectionVariables.set('expectedProduct', JSON.stringify(product));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get the created product by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{createdProductId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored product matches the last successful write\", function () {",
+                  "    const expected = JSON.parse(pm.collectionVariables.get('expectedProduct'));",
+                  "    pm.expect(pm.response.json()).to.deep.equal(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get all products",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Products are ordered by ID and include the created product\", function () {",
+                  "    const products = pm.response.json();",
+                  "    pm.expect(products).to.be.an('array');",
+                  "    const ids = products.map(product => product.id);",
+                  "    pm.expect(ids).to.include(Number(pm.collectionVariables.get('createdProductId')));",
+                  "    pm.expect(ids).to.deep.equal(ids.slice().sort((a, b) => a - b));",
+                  "    pm.collectionVariables.set('catalogCount', String(ids.length));",
+                  "    pm.collectionVariables.set('firstTenIds', JSON.stringify(ids.slice(0, 10)));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the first page",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products?page=0&size=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Page metadata matches the full catalog\", function () {",
+                  "    const page = pm.response.json();",
+                  "    const count = Number(pm.collectionVariables.get('catalogCount'));",
+                  "    pm.expect(page.number).to.equal(0);",
+                  "    pm.expect(page.size).to.equal(5);",
+                  "    pm.expect(page.totalElements).to.equal(count);",
+                  "    pm.expect(page.totalPages).to.equal(Math.ceil(count / 5));",
+                  "    pm.expect(page.first).to.equal(true);",
+                  "    pm.expect(page.last).to.equal(count <= 5);",
+                  "});",
+                  "pm.test(\"The page contains the correct slice in ID order\", function () {",
+                  "    const ids = JSON.parse(pm.collectionVariables.get('firstTenIds'));",
+                  "    const actual = pm.response.json().content.map(product => product.id);",
+                  "    pm.expect(actual).to.deep.equal(ids.slice(0, 5));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the next page or an empty result",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products?page=1&size=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Page metadata matches the full catalog\", function () {",
+                  "    const page = pm.response.json();",
+                  "    const count = Number(pm.collectionVariables.get('catalogCount'));",
+                  "    pm.expect(page.number).to.equal(1);",
+                  "    pm.expect(page.size).to.equal(5);",
+                  "    pm.expect(page.totalElements).to.equal(count);",
+                  "    pm.expect(page.totalPages).to.equal(Math.ceil(count / 5));",
+                  "    pm.expect(page.first).to.equal(false);",
+                  "    pm.expect(page.last).to.equal(count <= 10);",
+                  "});",
+                  "pm.test(\"The page contains the correct slice in ID order\", function () {",
+                  "    const ids = JSON.parse(pm.collectionVariables.get('firstTenIds'));",
+                  "    const actual = pm.response.json().content.map(product => product.id);",
+                  "    pm.expect(actual).to.deep.equal(ids.slice(5, 10));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Update and validate",
+      "item": [
+        {
+          "name": "Replace the product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{createdProductId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Travel duffel\",\n  \"price\": 52.75,\n  \"description\": \"A weekend bag with a detachable strap.\",\n  \"category\": \"luggage\",\n  \"image\": \"https://example.com/duffel.png\",\n  \"rating\": {\n    \"rate\": 4.8,\n    \"count\": 25\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"The response contains the submitted values and the assigned ID\", function () {",
+                  "    const product = pm.response.json();",
+                  "    pm.expect(product.id).to.equal(Number(pm.collectionVariables.get('createdProductId')));",
+                  "    pm.expect(product).to.deep.include(JSON.parse(pm.request.body.raw));",
+                  "    pm.collectionVariables.set('expectedProduct', JSON.stringify(product));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the replacement",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{createdProductId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored product matches the last successful write\", function () {",
+                  "    const expected = JSON.parse(pm.collectionVariables.get('expectedProduct'));",
+                  "    pm.expect(pm.response.json()).to.deep.equal(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a blank title and negative price",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"   \",\n  \"price\": -1,\n  \"description\": \"A lightweight daypack with a padded pocket.\",\n  \"category\": \"bags\",\n  \"image\": \"https://example.com/daypack.png\",\n  \"rating\": {\n    \"rate\": 4.5,\n    \"count\": 12\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error includes the status, path and message\", function () {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.status).to.equal(400);",
+                  "    pm.expect(error.path).to.equal(pm.variables.replaceIn('/products'));",
+                  "    pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test(\"Each invalid field has an explanation\", function () {",
+                  "    const errors = pm.response.json().errors;",
+                  "    pm.expect(errors['title']).to.be.a('string').and.not.empty;",
+                  "    pm.expect(errors['price']).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a missing rating",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Canvas daypack\",\n  \"price\": 35.5,\n  \"description\": \"A lightweight daypack with a padded pocket.\",\n  \"category\": \"bags\",\n  \"image\": \"https://example.com/daypack.png\",\n  \"rating\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error includes the status, path and message\", function () {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.status).to.equal(400);",
+                  "    pm.expect(error.path).to.equal(pm.variables.replaceIn('/products'));",
+                  "    pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test(\"Each invalid field has an explanation\", function () {",
+                  "    const errors = pm.response.json().errors;",
+                  "    pm.expect(errors['rating']).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject an invalid nested rating",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{createdProductId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Canvas daypack\",\n  \"price\": 35.5,\n  \"description\": \"A lightweight daypack with a padded pocket.\",\n  \"category\": \"bags\",\n  \"image\": \"https://example.com/daypack.png\",\n  \"rating\": {\n    \"rate\": 6,\n    \"count\": -1\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error includes the status, path and message\", function () {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.status).to.equal(400);",
+                  "    pm.expect(error.path).to.equal(pm.variables.replaceIn('/products/{{createdProductId}}'));",
+                  "    pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test(\"Each invalid field has an explanation\", function () {",
+                  "    const errors = pm.response.json().errors;",
+                  "    pm.expect(errors['rating.rate']).to.be.a('string').and.not.empty;",
+                  "    pm.expect(errors['rating.count']).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify the failed update left the product unchanged",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{createdProductId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Stored product matches the last successful write\", function () {",
+                  "    const expected = JSON.parse(pm.collectionVariables.get('expectedProduct'));",
+                  "    pm.expect(pm.response.json()).to.deep.equal(expected);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject malformed JSON",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error includes the status, path and message\", function () {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.status).to.equal(400);",
+                  "    pm.expect(error.path).to.equal(pm.variables.replaceIn('/products'));",
+                  "    pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a negative page number",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products?page=-1&size=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error includes the status, path and message\", function () {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.status).to.equal(400);",
+                  "    pm.expect(error.path).to.equal(pm.variables.replaceIn('/products'));",
+                  "    pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a page larger than 100",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products?page=0&size=101"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error includes the status, path and message\", function () {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.status).to.equal(400);",
+                  "    pm.expect(error.path).to.equal(pm.variables.replaceIn('/products'));",
+                  "    pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a nonnumeric ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/invalid"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Error includes the status, path and message\", function () {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.status).to.equal(400);",
+                  "    pm.expect(error.path).to.equal(pm.variables.replaceIn('/products/invalid'));",
+                  "    pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Delete and verify missing records",
+      "item": [
+        {
+          "name": "Delete the temporary product",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{createdProductId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.test(\"No response body\", function () {",
+                  "    pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm the deleted product is missing",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{createdProductId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error includes the status, path and message\", function () {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.status).to.equal(404);",
+                  "    pm.expect(error.path).to.equal(pm.variables.replaceIn('/products/{{createdProductId}}'));",
+                  "    pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject an update to a missing product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{createdProductId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Travel duffel\",\n  \"price\": 52.75,\n  \"description\": \"A weekend bag with a detachable strap.\",\n  \"category\": \"luggage\",\n  \"image\": \"https://example.com/duffel.png\",\n  \"rating\": {\n    \"rate\": 4.8,\n    \"count\": 25\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error includes the status, path and message\", function () {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.status).to.equal(404);",
+                  "    pm.expect(error.path).to.equal(pm.variables.replaceIn('/products/{{createdProductId}}'));",
+                  "    pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a second deletion",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/{{createdProductId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Error includes the status, path and message\", function () {",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.status).to.equal(404);",
+                  "    pm.expect(error.path).to.equal(pm.variables.replaceIn('/products/{{createdProductId}}'));",
+                  "    pm.expect(error.message).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('createdProductId', '0');",
+                  "pm.collectionVariables.unset('expectedProduct');",
+                  "pm.collectionVariables.unset('catalogCount');",
+                  "pm.collectionVariables.unset('firstTenIds');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
